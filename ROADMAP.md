@@ -1,6 +1,6 @@
 # Implementation roadmap
 
-All tasks are NOT STARTED. A dependency must be integrated and accepted before dependent implementation begins. Approve M0 decisions and ADRs before TASK-000. M1–M2 are sequential shared-contract work; after that parallelize only nonoverlapping owned paths. Shared migrations and API schema require one owner at a time. Evidence TASK-009 can overlap with M3 only after contract ownership is coordinated. 014, 015 and 015A are independently optional. 015A requires separate approval. Add each enabled task as an integrated dependency of 016 and include it in 017. M7 can be skipped entirely.
+See task files and branch plans for current status. A dependency must be integrated and accepted before dependent implementation begins. Approve M0 decisions and ADRs before TASK-000. M1–M2 are sequential shared-contract work; after that parallelize only nonoverlapping owned paths. Shared migrations and API schema require one owner at a time. Evidence TASK-009 can overlap with M3 only after contract ownership is coordinated. 014, 015 and 015A are independently optional. 015A requires separate approval. Add each enabled task as an integrated dependency of 016 and include it in 017. M7 can be skipped entirely.
 
 | Task | Milestone | Dependencies | Work package |
 |---|---|---|---|

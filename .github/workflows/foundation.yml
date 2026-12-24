@@ -1,0 +1,34 @@
+name: Foundation
+"on": [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24.21.0
+      - name: Install pinned tools
+        run: |
+          rustup toolchain install 1.97.1 --profile minimal --component rustfmt,clippy
+          rustup override set 1.97.1
+          npm install --global pnpm@12.30.1
+          cargo install --locked just --version 1.46.0
+          cargo install --locked cargo-audit --version 0.22.1
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: just check test test-integration test-e2e
+      - run: just security-audit
+      - name: Check SQLx against development PostgreSQL
+        run: |
+          export POSTGRES_PASSWORD="$(openssl rand -hex 24)"
+          export COMPOSE_FILE=deploy/compose/compose.yaml
+          docker compose config --quiet
+          trap 'docker compose down' EXIT
+          docker compose up -d --wait --wait-timeout 120 db
+          just test-db

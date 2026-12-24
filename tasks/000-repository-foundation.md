@@ -1,6 +1,6 @@
 # TASK-000: Repository Foundation
 
-Milestone: M0 | State: NOT STARTED
+Milestone: M0 | State: REVIEW
 
 ## Objective
 Establish approved architecture and reproducible empty application workspace.
@@ -20,13 +20,13 @@ Verify Rust MSRV, Axum/Tower/HTTP, SQLx/PostgreSQL/TLS, OpenAPI tooling, Node/pn
 Application behavior beyond health, production deployment. No unrelated refactors or unapproved contract/dependency changes.
 
 ## Acceptance criteria
-- [ ] Fresh checkout builds on recorded host.
-- [ ] health and UI smoke pass.
-- [ ] format/lint/type checks run.
-- [ ] demo startup documented.
-- [ ] no secrets or unused external services.
-- [ ] Relevant unit, integration and negative authorization tests executed where applicable; actual results recorded.
-- [ ] Scope reviewed; documentation and migration/rollback notes updated; independent review requested.
+- [x] Fresh checkout builds on recorded host.
+- [x] health and UI smoke pass.
+- [x] format/lint/type checks run.
+- [x] demo startup documented.
+- [x] no secrets or unused external services.
+- [x] Relevant unit, integration and negative authorization tests executed where applicable; actual results recorded.
+- [x] Scope reviewed; documentation and migration/rollback notes updated; independent review requested.
 
 ## Validation and stopping point
 Use AGENTS.md and PLANS.md; record exact commands/results in docs/plans/TASK-000.md.
