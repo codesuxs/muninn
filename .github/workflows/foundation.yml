@@ -34,3 +34,4 @@ jobs:
           just test-db
       - run: just test-storage
       - run: just test-security
+      - run: just test-ingestion

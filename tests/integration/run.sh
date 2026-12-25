@@ -28,5 +28,6 @@ export MUNINN_TEST_PORT="${port##*:}"
 case "${1:-storage}" in
     storage) cargo test --locked -p muninn-storage-postgres --test isolation -- --ignored --nocapture ;;
     security) cargo test --locked -p muninn-server --test security -- --ignored ;;
+    ingestion) cargo test --locked -p muninn-server --test ingestion -- --ignored ;;
     *) exit 2 ;;
 esac

@@ -56,3 +56,6 @@ test-storage:
 
 test-security:
     bash tests/integration/run.sh security
+
+test-ingestion:
+    bash tests/integration/run.sh ingestion

@@ -6,6 +6,7 @@ use axum::{
     routing,
 };
 use identity::*;
+use ingestion::*;
 use operations::*;
 use serde_json::{Value, json};
 use std::collections::HashMap;
@@ -32,6 +33,7 @@ macro_rules! endpoints {
             delete "/operations/{op}/members/{target}" remove () => Id;
             get "/operations/{op}/tokens" tokens () => Vec<Token>;
             post "/operations/{op}/tokens" mint Issue => Secret;
+            post "/operations/{op}/tokens/{target}/rotate" rotate () => Secret;
             delete "/operations/{op}/tokens/{target}" revoke () => Id;
             get "/operations/{op}/audit" history () => Vec<Entry>;
             get "/audit" history () => Vec<Entry>;
@@ -108,11 +110,32 @@ pub fn api(pool: PgPool) -> Router {
             router
         }}
     }
+    let batch_pool = pool.clone();
     endpoints!(mount)
         .layer(DefaultBodyLimit::max(8192))
+        .route(
+            BATCH_PATH,
+            routing::post(move |Path(op): Path<Uuid>, req: Request| async move {
+                let ctx = Context {
+                    pool: batch_pool,
+                    request: req
+                        .extensions()
+                        .get::<Uuid>()
+                        .copied()
+                        .unwrap_or_else(Uuid::now_v7),
+                    headers: req.headers().clone(),
+                    op: Some(op),
+                    target: None,
+                    after: None,
+                };
+                ctx.ingest(body!(Batch, req)).await.into_response()
+            })
+            .layer(DefaultBodyLimit::max(1024 * 1024)),
+        )
         .layer(middleware::from_fn(envelope))
 }
 
+const BATCH_PATH: &str = "/api/v1/operations/{op}/events:batch";
 pub fn contract() -> Value {
     let mut spec = json!({"openapi":"3.1.0","info":{"title":"Muninn","version":"1.0.0"},
         "paths":{},"components":{"securitySchemes":{"bearer":{"type":"http","scheme":"bearer"}},"schemas":{}}});
@@ -128,14 +151,32 @@ pub fn contract() -> Value {
     }
     schemas!(
         Invite, Complete, Reset, Login, Session, Secret, Id, Create, Operation, Member, Assign,
-        Issue, Token, Entry, Failure
+        Issue, Token, Entry, Failure, Input, Batch, Receipt, Item
     );
+    schemas["Input"]["properties"]["attributes"]["maxProperties"] = json!(64);
+    schemas["Input"]["properties"]["attributes"]["description"] =
+        json!("UTF-8 bytes: 128 per key, 4096 per value, 32768 total. No duplicate keys.");
     macro_rules! describe {
         ($($method:ident $path:literal $name:ident $input:tt => $out:ty;)*)=>{{
             $(add(&mut spec,stringify!($method),concat!("/api/v1",$path),stringify!($name),stringify!($input),json!(<$out>::schema()));)*
         }}
     }
     endpoints!(describe);
+    add(
+        &mut spec,
+        "post",
+        BATCH_PATH,
+        "ingest",
+        "Batch",
+        json!(Receipt::schema()),
+    );
+    let batch = &mut spec["paths"][BATCH_PATH]["post"];
+
+    batch["responses"]["201"] = batch["responses"]["200"].clone();
+    batch["responses"]["201"]["description"] = json!("One or more new events committed");
+    batch["responses"]["200"]["description"] = json!("Replayed request or duplicate observations");
+    batch["description"] =
+        json!("Atomic JSON request up to 1 MiB. Retry outcomes retained for 24 hours.");
     spec
 }
 fn add(spec: &mut Value, method: &str, path: &str, name: &str, input: &str, output: Value) {
@@ -144,6 +185,9 @@ fn add(spec: &mut Value, method: &str, path: &str, name: &str, input: &str, outp
         if path.contains(&format!("{{{id}}}")) {
             parameters.push(json!({"name":id,"in":"path","required":true,"schema":{"type":"string","format":"uuid"}}));
         }
+    }
+    if path == BATCH_PATH {
+        parameters.push(json!({"name":"Idempotency-Key","in":"header","required":true,"schema":{"type":"string","pattern":"^[!-~]{1,128}$"}}));
     }
     if matches!(name, "members" | "list" | "tokens" | "history") {
         parameters.push(json!({"name":"after","in":"query","description":"Exclusive last ID of the previous page, maximum 50 results per page","schema":{"type":"string"}}));

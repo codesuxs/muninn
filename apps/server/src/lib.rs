@@ -1,6 +1,8 @@
 mod credentials;
 pub mod health;
 mod identity;
+mod ingestion;
+pub use ingestion::ingestion_metrics;
 mod operations;
 mod routes;
 use axum::{
