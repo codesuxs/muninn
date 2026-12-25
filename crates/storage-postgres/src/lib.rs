@@ -403,3 +403,30 @@ impl Transaction for Tx {
         self.conn.rollback().await.map_err(db)
     }
 }
+
+impl Tx {
+    /// Verify the scope before reading existing originals inside a caller's transaction.
+    pub async fn lookup_batch(
+        conn: sqlx::Transaction<'static, Postgres>,
+        actor: Actor,
+        source: Scoped<SourceId>,
+        ids: &[String],
+    ) -> Result<(sqlx::Transaction<'static, Postgres>, Vec<Event>)> {
+        let mut tx = Self { conn, actor };
+        if ids.len() > 200 || ids.iter().any(|id| id.len() > 256) {
+            return Err(Error::Domain(DomainError::InvalidField("batch")));
+        }
+        let rows = event_query!("source_id=$2::text::uuid AND external_id=ANY($3)")
+            .bind(tx.scope(source.operation)?)
+            .bind(uuid(source.id.bits()))
+            .bind(ids)
+            .fetch_all(&mut *tx.conn)
+            .await
+            .map_err(db)?;
+        let events = rows
+            .into_iter()
+            .map(|row| tx.decode_event(row))
+            .collect::<Result<Vec<_>>>()?;
+        Ok((tx.conn, events))
+    }
+}

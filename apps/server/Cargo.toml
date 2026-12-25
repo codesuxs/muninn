@@ -17,6 +17,8 @@ sha2 = "=0.11.3"
 serde = { version = "=1.0.230", features = ["derive"] }
 serde_json = "=1.0.157"
 uuid = { version = "=1.30.0", features = ["v7", "serde"] }
+time = { version = "=0.3.55", features = ["parsing"] }
+muninn-storage-postgres = { path = "../../crates/storage-postgres" }
 utoipa = { version = "=5.5.0", features = ["uuid"] }
 sqlx = { version = "=0.9.1", default-features = false, features = ["runtime-tokio", "postgres", "uuid", "tls-rustls-ring-webpki"] }
 
@@ -26,3 +28,7 @@ tower.workspace = true
 [[test]]
 name = "security"
 path = "../../tests/security/identity.rs"
+
+[[test]]
+name = "ingestion"
+path = "../../tests/integration/ingestion.rs"

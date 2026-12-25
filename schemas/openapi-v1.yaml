@@ -14,6 +14,30 @@
         ],
         "type": "object"
       },
+      "Batch": {
+        "additionalProperties": false,
+        "properties": {
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/Input"
+            },
+            "maxItems": 200,
+            "minItems": 1,
+            "type": "array"
+          },
+          "schema_version": {
+            "format": "int32",
+            "maximum": 1,
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "schema_version",
+          "events"
+        ],
+        "type": "object"
+      },
       "Complete": {
         "additionalProperties": false,
         "properties": {
@@ -129,6 +153,49 @@
         ],
         "type": "object"
       },
+      "Input": {
+        "additionalProperties": false,
+        "properties": {
+          "attributes": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "UTF-8 bytes: 128 per key, 4096 per value, 32768 total. No duplicate keys.",
+            "maxProperties": 64,
+            "propertyNames": {
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "event_type": {
+            "maxLength": 128,
+            "minLength": 1,
+            "type": "string"
+          },
+          "occurred_at": {
+            "description": "RFC 3339, at most six fractional digits, no leap seconds.",
+            "type": "string"
+          },
+          "source_event_id": {
+            "maxLength": 256,
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "summary": {
+            "maxLength": 4096,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "event_type",
+          "occurred_at",
+          "summary"
+        ],
+        "type": "object"
+      },
       "Invite": {
         "additionalProperties": false,
         "properties": {
@@ -163,6 +230,22 @@
         "required": [
           "capability",
           "days"
+        ],
+        "type": "object"
+      },
+      "Item": {
+        "properties": {
+          "duplicate": {
+            "type": "boolean"
+          },
+          "event_id": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "event_id",
+          "duplicate"
         ],
         "type": "object"
       },
@@ -221,6 +304,25 @@
           "id",
           "name",
           "archived"
+        ],
+        "type": "object"
+      },
+      "Receipt": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Item"
+            },
+            "type": "array"
+          },
+          "request_id": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "request_id",
+          "items"
         ],
         "type": "object"
       },
@@ -830,6 +932,111 @@
         ]
       }
     },
+    "/api/v1/operations/{op}/events:batch": {
+      "post": {
+        "description": "Atomic JSON request up to 1 MiB. Retry outcomes retained for 24 hours.",
+        "operationId": "ingest",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "op",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "pattern": "^[!-~]{1,128}$",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Batch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "items": {
+                      "items": {
+                        "$ref": "#/components/schemas/Item"
+                      },
+                      "type": "array"
+                    },
+                    "request_id": {
+                      "format": "uuid",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "request_id",
+                    "items"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Replayed request or duplicate observations"
+          },
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "items": {
+                      "items": {
+                        "$ref": "#/components/schemas/Item"
+                      },
+                      "type": "array"
+                    },
+                    "request_id": {
+                      "format": "uuid",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "request_id",
+                    "items"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "One or more new events committed"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            },
+            "description": "Request failed"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/operations/{op}/members": {
       "get": {
         "operationId": "members",
@@ -1252,6 +1459,71 @@
                   },
                   "required": [
                     "id"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            },
+            "description": "Request failed"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/operations/{op}/tokens/{target}/rotate": {
+      "post": {
+        "operationId": "rotate",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "op",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "target",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "id": {
+                      "format": "uuid",
+                      "type": "string"
+                    },
+                    "secret": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "secret"
                   ],
                   "type": "object"
                 }

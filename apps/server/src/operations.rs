@@ -54,6 +54,7 @@ pub(crate) struct Entry {
 pub(crate) struct Access {
     pub tx: Tx,
     pub actor: Uuid,
+    pub role: Role,
     operation: Operation,
 }
 fn member_role(value: &str) -> Result<Role> {
@@ -93,7 +94,7 @@ impl Context {
         // Serialize role and archive changes. Shared reads hold authorization until commit.
         let exclusive = matches!(
             action,
-            Action::Manage | Action::Revoke | Action::Archive | Action::Reopen
+            Action::Manage | Action::Issue | Action::Revoke | Action::Archive | Action::Reopen
         );
         let query = if exclusive {
             "SELECT name,archived FROM core.operations WHERE operation_id=core.scope() FOR UPDATE"
@@ -112,10 +113,11 @@ impl Context {
         Ok(Access {
             tx,
             actor,
+            role,
             operation: Operation { id, name, archived },
         })
     }
-    async fn principal(&self, tx: &mut Tx, hash: &[u8]) -> Result<(Uuid, Option<Role>)> {
+    pub(crate) async fn principal(&self, tx: &mut Tx, hash: &[u8]) -> Result<(Uuid, Option<Role>)> {
         let (actor, role) = match self.account(tx).await {
             Ok(a) => {
                 let role = sqlx::query_scalar::<_, String>(
@@ -330,6 +332,20 @@ impl Context {
         .execute(&mut *a.tx)
         .await?;
         self.finish(a, id, "issue_token").await?;
+        Ok(Secret { id, secret })
+    }
+    pub async fn rotate(self, _: ()) -> Result<Secret> {
+        let mut access = self.authorize(Action::Issue).await?;
+        let id = self.target.ok_or(Error::Invalid)?;
+        let (secret, hash) = issue()?;
+        let result=sqlx::query("UPDATE core.tokens t SET digest=$1 FROM core.accounts a
+            WHERE t.operation_id=core.scope() AND t.id=$2 AND t.issuer=a.id AND a.generation=t.generation
+              AND NOT t.revoked AND t.expires>clock_timestamp()")
+            .bind(hash).bind(id).execute(&mut *access.tx).await?;
+        if result.rows_affected() != 1 {
+            return Err(Error::Invalid);
+        }
+        self.finish(access, id, "rotate_token").await?;
         Ok(Secret { id, secret })
     }
     pub async fn tokens(self, _: ()) -> Result<Vec<Token>> {

@@ -62,7 +62,7 @@ async fn main() -> std::io::Result<()> {
                 .map_err(|_| Error::other("offline action rejected"));
         }
         let ready = sqlx::query_scalar::<_, bool>(
-            "SELECT current_user='muninn_runtime' AND to_regclass('core.accounts') IS NOT NULL",
+            "SELECT current_user='muninn_runtime' AND to_regclass('core.accounts') IS NOT NULL AND to_regclass('core.jobs') IS NOT NULL",
         )
         .fetch_one(&db)
         .await
