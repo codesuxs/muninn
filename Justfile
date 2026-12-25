@@ -12,6 +12,8 @@ dev:
     wait -n "$server" "$web"
 
 contract:
+    pnpm exec openapi-typescript schemas/openapi-v1.yaml -o packages/api-client/schema.ts --check
+    node packages/api-client/generate.mjs --check
     cargo run --quiet --locked -p muninn-server --example openapi | diff -u schemas/openapi-v1.yaml -
 
 check: contract
@@ -69,3 +71,6 @@ test-queries:
 
 test-revisions:
     bash tests/integration/run.sh revisions
+
+test-explorer:
+    pnpm test:explorer

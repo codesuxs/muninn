@@ -38,3 +38,4 @@ jobs:
       - run: just test-workers
       - run: just test-queries
       - run: just test-revisions
+      - run: just test-explorer

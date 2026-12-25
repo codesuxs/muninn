@@ -1,6 +1,19 @@
 # Muninn · assessment logging platform
 
-Muninn is the working name for a self-hosted platform for authorized assessment documentation, evidence and reporting. TASK-000 provides a loopback health API and a React shell. Assessment features are pending.
+Muninn is the working name for a self-hosted platform for authorized assessment documentation, evidence and reporting. The event explorer supports scoped operations, collaborative notes, corrections, saved views and live replay.
+
+## Try the explorer
+
+With the [development tools](docs/foundation.md), Docker Compose, Python 3.10+ and OpenSSL installed, run the following in an interactive terminal from the repository root.
+
+```sh
+pnpm install --frozen-lockfile
+pnpm demo
+```
+
+Open http://127.0.0.1:5188 and sign in as `demo` using the random password shown in the terminal. Select a row or use the arrow keys and Enter. Escape returns to the list. Try adding an event, saving a filter or opening the same operation in another tab to watch edits.
+
+The launcher uses a temporary local PostgreSQL container and loopback API on port 3018. Ctrl+C discards the sample workspace. Use synthetic data only. For an existing install, `bash tests/integration/run.sh demo` starts the same demo directly. The browser tests use separate ports 3019 and 5189.
 
 ## Start here
 

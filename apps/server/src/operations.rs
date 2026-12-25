@@ -7,7 +7,29 @@ pub(crate) struct Create {
     name: String,
 }
 #[derive(Serialize, ToSchema)]
+#[serde(rename_all = "lowercase")]
+pub(crate) enum CallerRole {
+    Manager,
+    Contributor,
+    Viewer,
+    Read,
+    #[serde(skip)]
+    Ingest,
+}
+impl From<Role> for CallerRole {
+    fn from(role: Role) -> Self {
+        match role {
+            Role::Manager => Self::Manager,
+            Role::Contributor => Self::Contributor,
+            Role::Viewer => Self::Viewer,
+            Role::Read => Self::Read,
+            Role::Ingest => Self::Ingest,
+        }
+    }
+}
+#[derive(Serialize, ToSchema)]
 pub(crate) struct Operation {
+    role: CallerRole,
     id: Uuid,
     name: String,
     pub archived: bool,
@@ -114,7 +136,12 @@ impl Context {
             tx,
             actor,
             role,
-            operation: Operation { id, name, archived },
+            operation: Operation {
+                id,
+                name,
+                archived,
+                role: role.into(),
+            },
         })
     }
     pub(crate) async fn principal(&self, tx: &mut Tx, hash: &[u8]) -> Result<(Uuid, Option<Role>)> {
@@ -178,6 +205,7 @@ impl Context {
             id,
             name: body.name,
             archived: false,
+            role: CallerRole::Manager,
         })
     }
     pub async fn list(self, _: ()) -> Result<Vec<Operation>> {
@@ -187,8 +215,8 @@ impl Context {
             .bind(a.id.to_string())
             .execute(&mut *tx)
             .await?;
-        let rows = sqlx::query_as::<_, (Uuid, String, bool)>(
-            "SELECT o.operation_id,o.name,o.archived FROM core.members m
+        let rows = sqlx::query_as::<_, (Uuid, String, bool, String)>(
+            "SELECT o.operation_id,o.name,o.archived,m.role FROM core.members m
             JOIN core.operations o USING(operation_id) WHERE m.account=$1 AND NOT m.revoked
             AND m.operation_id>$2 ORDER BY m.operation_id LIMIT 50",
         )
@@ -197,10 +225,16 @@ impl Context {
         .fetch_all(&mut *tx)
         .await?;
         tx.commit().await?;
-        Ok(rows
-            .into_iter()
-            .map(|(id, name, archived)| Operation { id, name, archived })
-            .collect())
+        rows.into_iter()
+            .map(|(id, name, archived, role)| {
+                Ok(Operation {
+                    id,
+                    name,
+                    archived,
+                    role: member_role(&role)?.into(),
+                })
+            })
+            .collect()
     }
     pub async fn detail(self, _: ()) -> Result<Operation> {
         let access = self.authorize(Action::Read).await?;

@@ -34,11 +34,16 @@ case "${1:-storage}" in
     workers) cargo test --locked -p muninn-server --test workers -- --ignored ;;
     queries) cargo test --locked -p muninn-server --test queries -- --ignored --nocapture ;;
     revisions) cargo test --locked -p muninn-server --test revisions -- --ignored ;;
-    benchmark)
+    benchmark|demo|explorer)
         for file in migrations/000{1_core,2_identity,3_ingestion,4_workers,5_queries,6_revision_index}.sql; do
             docker exec -i "$db" psql -X -q -1 -v ON_ERROR_STOP=1 -U muninn_migration -d postgres < "$file"
         done
-        python3 benchmarks/m2.py "$db"
+        if [[ $1 == benchmark ]]; then
+            python3 benchmarks/m2.py "$db"
+        else
+            cargo build --locked -p muninn-server
+            python3 tests/integration/explorer.py "$1"
+        fi
         ;;
     *) exit 2 ;;
 esac

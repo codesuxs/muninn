@@ -5,10 +5,12 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { expect, test } from "vitest";
 import { App } from "./App";
 
-test("the local shell identifies the build and its limits", () => {
+test("the local workspace starts signed out", () => {
   const html = renderToStaticMarkup(<App />);
   expect(html).toContain("<h1>Muninn</h1>");
-  expect(html).toContain("not available yet");
+  expect(html).toContain("Sign in");
+  expect(html).toContain("Enroll");
+  expect(html).not.toContain("New event");
 });
 
 test("the pinned TanStack adapters render together under React", () => {
@@ -24,7 +26,18 @@ test("the pinned TanStack adapters render together under React", () => {
     });
     return <span>{rows.getTotalSize()}</span>;
   }
-  expect(renderToStaticMarkup(
-    <QueryClientProvider client={client}><Fixture /></QueryClientProvider>
-  )).toBe("<span>32</span>");
+  expect(
+    renderToStaticMarkup(
+      <QueryClientProvider client={client}>
+        <Fixture />
+      </QueryClientProvider>,
+    ),
+  ).toBe("<span>32</span>");
+});
+
+import { uuid7 } from "./common";
+test("revision identifiers use UUIDv7 with the RFC variant and a fresh random part", () => {
+  const id = uuid7();
+  expect(id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+  expect(uuid7()).not.toBe(id);
 });

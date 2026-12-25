@@ -85,6 +85,8 @@ async fn revisions() {
         app.call("POST", &list, &writer, changed, 409).await;
         app.call("PUT", &member, &manager, json!({"role":"viewer"}), 200)
             .await;
+        assert_eq!(get(&first).await["role"], "viewer");
+        assert_eq!(get("operations").await[0]["role"], "viewer");
         app.call("PATCH", &stream, &writer, edit(1, "no grant"), 403)
             .await;
         app.call("PUT", &member, &manager, json!({"role":"contributor"}), 200)

@@ -100,7 +100,15 @@ async fn main() -> std::io::Result<()> {
             )
             .merge(muninn_server::api(db));
     }
-    let listener = TcpListener::bind(("127.0.0.1", 3000)).await?;
+    let port = match std::env::var_os("MUNINN_PORT") {
+        None => 3000,
+        Some(value) => value
+            .to_str()
+            .and_then(|s| s.parse::<u16>().ok())
+            .filter(|p| *p > 0)
+            .ok_or(Error::other("invalid port"))?,
+    };
+    let listener = TcpListener::bind(("127.0.0.1", port)).await?;
     axum::serve(listener, router).await
 }
 
