@@ -53,3 +53,6 @@ security-audit:
 
 test-storage:
     bash tests/integration/run.sh
+
+test-security:
+    bash tests/integration/run.sh security

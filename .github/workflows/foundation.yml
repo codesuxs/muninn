@@ -33,3 +33,4 @@ jobs:
           docker compose up -d --wait --wait-timeout 120 db
           just test-db
       - run: just test-storage
+      - run: just test-security
