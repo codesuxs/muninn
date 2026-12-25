@@ -10,6 +10,7 @@ use ingestion::*;
 use jobs::*;
 use operations::*;
 use query::*;
+use revisions::*;
 use serde_json::{Value, json};
 use std::collections::HashMap;
 use utoipa::PartialSchema;
@@ -38,6 +39,16 @@ macro_rules! endpoints {
             post "/operations/{op}/tokens/{target}/rotate" rotate () => Secret;
             delete "/operations/{op}/tokens/{target}" revoke () => Id;
             get "/operations/{op}/events/{target}" event () => Detail;
+            post "/operations/{op}/events/{target}/annotations" add_note NewNote => Snapshot;
+            get "/operations/{op}/events/{target}/annotations" notes () => Vec<Snapshot>;
+            get "/operations/{op}/annotations/{target}" note () => Snapshot;
+            patch "/operations/{op}/annotations/{target}" edit_note EditNote => Snapshot;
+            get "/operations/{op}/annotations/{target}/history" note_history () => Vec<Snapshot>;
+            post "/operations/{op}/events/{target}/corrections" add_correction NewCorrection => Snapshot;
+            get "/operations/{op}/events/{target}/corrections" corrections () => Vec<Snapshot>;
+            get "/operations/{op}/corrections/{target}" correction () => Snapshot;
+            patch "/operations/{op}/corrections/{target}" edit_correction EditCorrection => Snapshot;
+            get "/operations/{op}/corrections/{target}/history" correction_history () => Vec<Snapshot>;
             get "/operations/{op}/views" views () => Vec<View>;
             post "/operations/{op}/views" save Save => View;
             patch "/operations/{op}/views/{target}" update_view Update => View;
@@ -110,12 +121,16 @@ pub fn api(pool: PgPool) -> Router {
             let router=Router::new();
             $(
                 let db=pool.clone();
+                let limit=match stringify!($input){
+                    "NewNote"|"EditNote"|"NewCorrection"|"EditCorrection"=>128*1024,
+                    _=>8192
+                };
                 let router=router.route(concat!("/api/v1",$path),routing::$method(move |Path(ids):Path<HashMap<String,Uuid>>,Query(page):Query<Page>,req:Request|async move{
                     let ctx=Context{pool:db,headers:req.headers().clone(),request:req.extensions().get::<Uuid>().copied().unwrap_or_else(Uuid::now_v7),
                     op:ids.get("op").copied(),target:ids.get("target").copied(),after:page.after};
                     let result:Result<$out>=ctx.$name(body!($input,req)).await;
                     result.map(Json).into_response()
-                }));
+                }).layer(DefaultBodyLimit::max(limit)));
             )*
             router
         }}
@@ -124,7 +139,6 @@ pub fn api(pool: PgPool) -> Router {
     let live_pool = pool.clone();
     let batch_pool = pool.clone();
     endpoints!(mount)
-        .layer(DefaultBodyLimit::max(8192))
         .route(
             BATCH_PATH,
             routing::post(move |Path(op): Path<Uuid>, req: Request| async move {
@@ -195,9 +209,40 @@ pub fn contract() -> Value {
         ($($ty:ident),*)=>{$(schemas[stringify!($ty)]=json!(<$ty>::schema());)*}
     }
     schemas!(
-        Invite, Complete, Reset, Login, Session, Secret, Id, Create, Operation, Member, Assign,
-        Issue, Token, Entry, Failure, Progress, Replay, Input, Batch, Receipt, Item, Timeline,
-        Summary, Detail, Filters, Save, Update, Remove, View
+        Invite,
+        Complete,
+        Reset,
+        Login,
+        Session,
+        Secret,
+        Id,
+        Create,
+        Operation,
+        Member,
+        Assign,
+        Issue,
+        Token,
+        Entry,
+        Failure,
+        Progress,
+        Replay,
+        Input,
+        Batch,
+        Receipt,
+        Item,
+        Timeline,
+        Snapshot,
+        NewNote,
+        EditNote,
+        NewCorrection,
+        EditCorrection,
+        Summary,
+        Detail,
+        Filters,
+        Save,
+        Update,
+        Remove,
+        View
     );
     schemas["Input"]["properties"]["attributes"]["maxProperties"] = json!(64);
     schemas["Input"]["properties"]["attributes"]["description"] =
@@ -268,9 +313,11 @@ fn add(spec: &mut Value, method: &str, path: &str, name: &str, input: &str, outp
     if path == BATCH_PATH {
         parameters.push(json!({"name":"Idempotency-Key","in":"header","required":true,"schema":{"type":"string","pattern":"^[!-~]{1,128}$"}}));
     }
-    if matches!(
+    if matches!(name, "note_history" | "correction_history") {
+        parameters.push(json!({"name":"after","in":"query","description":"Exclusive last version of the previous page, maximum 50 results per page","schema":{"type":"integer","minimum":0,"maximum":4294967295_u64}}));
+    } else if matches!(
         name,
-        "views" | "jobs" | "members" | "list" | "tokens" | "history"
+        "notes" | "corrections" | "views" | "jobs" | "members" | "list" | "tokens" | "history"
     ) {
         parameters.push(json!({"name":"after","in":"query","description":"Exclusive last ID of the previous page, maximum 50 results per page","schema":{"type":"string"}}));
     }

@@ -42,3 +42,7 @@ path = "../../tests/integration/workers.rs"
 [[test]]
 name = "queries"
 path = "../../tests/integration/queries.rs"
+
+[[test]]
+name = "revisions"
+path = "../../tests/integration/revisions.rs"

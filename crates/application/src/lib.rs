@@ -80,3 +80,4 @@ pub trait TransactionManager {
 }
 
 pub mod auth;
+pub mod revisions;
