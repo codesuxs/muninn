@@ -1,13 +1,13 @@
 # Implementation status
 
-Integrated planning baseline only. The owner approved the M0 architecture recommendations and independent planning review passed. Foundation implementation is tracked separately.
+Integrated through TASK-002. Branch-specific work is tracked in docs/plans.
 
 States: NOT STARTED / PLANNED / IN PROGRESS / BLOCKED / REVIEW / DONE. DONE requires evidence and integrated review.
 
 | Milestone | State | Evidence |
 |---|---|---|
-| M0 | PLANNED | [Architecture review](docs/plans/M0.md) accepted. Foundation pending. |
-| M1 | NOT STARTED | — |
+| M0 | DONE | [Planning](docs/plans/M0.md) and [foundation](docs/plans/TASK-000.md) integrated. |
+| M1 | IN PROGRESS | [Domain model](docs/plans/TASK-001.md) and [storage](docs/plans/TASK-002.md) integrated. |
 | M2 | NOT STARTED | — |
 | M3 | NOT STARTED | — |
 | M4 | NOT STARTED | — |
@@ -16,9 +16,15 @@ States: NOT STARTED / PLANNED / IN PROGRESS / BLOCKED / REVIEW / DONE. DONE requ
 | M7 | NOT STARTED | — |
 | M8 | NOT STARTED | — |
 
-Next: TASK-000 on its own branch. No dependent implementation until accepted integration.
+Next is TASK-003, authentication and authorization.
 
 ## Integration ledger
 Add date, task ID, commit/PR ref, accepted criteria, test commands/results, known limitations, reviewer, and next task for each integration. Do not mark unavailable tests passed.
 
 2026-12-24 · M0 planning · c9862bd · Owner approved the architecture and independent planning re-review passed. The temporary Python document check recorded in docs/plans/M0.md validated 21 tasks, eight profiles, 12 FR mappings, 12 ADRs and 29 links. Git metadata in the supplied workspace was unavailable, so this history begins with a portable planning snapshot. No application checks at this stage. Next task is 000.
+
+2026-12-25 · TASK-000 · PR #1 e674a0b · Owner merged the foundation after both CI checks passed. No formal GitHub review recorded. Local and hosted foundation checks including PostgreSQL passed. See the task ledger for commands and distribution limits. Next was TASK-001.
+
+2026-12-25 · TASK-001 · PR #2 fb44979 · Independent review agent approved e0e71c6. Both CI checks passed. Local `just check test test-integration test-e2e security-audit` and `just test-db` passed including 11 domain tests and the immutability compile test. TASK-002 must enforce atomic appends, verify stored digests and test transaction-local isolation.
+
+2026-12-25 · TASK-002 · [PR #3](https://github.com/codesuxs/muninn/pull/3) · Independent review agent approved 59e295f after fixes. Local `just check test test-integration test-e2e security-audit`, `just test-db` and `just test-storage` passed. Verified transactional migration, forced row policies, pool reuse, rollback, scoped references, concurrent revisions, digest checks and indexed pagination. Worker discovery used a synthetic queue. TASK-003 must authorize actors before opening scoped transactions.
