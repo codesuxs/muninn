@@ -218,6 +218,7 @@ pub fn contract() -> Value {
         Id,
         Create,
         Operation,
+        CallerRole,
         Member,
         Assign,
         Issue,

@@ -166,7 +166,10 @@ async fn security() {
     .await;
     let issued = app.call("POST", &tokens, &a, token.clone(), 200).await;
     let read = issued["secret"].as_str().unwrap();
-    app.call("GET", &first, read, none.clone(), 200).await;
+    assert_eq!(
+        app.call("GET", &first, read, none.clone(), 200).await["role"],
+        "read"
+    );
     app.call("GET", &second, read, none.clone(), 401).await;
     app.call("GET", &members, read, none.clone(), 403).await;
     let ingest = app

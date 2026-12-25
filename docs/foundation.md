@@ -1,6 +1,6 @@
 # TASK-000 local development
 
-The demo serves a static React shell and a loopback API. Neither needs a database, an account or an external service at runtime. The UI has no assessment functionality.
+The foundation smoke command serves the sign-in page and health probes. For an authenticated disposable workspace, follow the [explorer demo](../README.md#try-the-explorer).
 
 ## Install and run
 
@@ -22,7 +22,7 @@ just check test test-integration test-e2e
 just security-audit
 ```
 
-The Playwright install may require administrator access for OS libraries. The smoke target is Chromium Headless Shell 161.0.8219.4 (revision 1260) on Linux amd64. The benchmark recipe intentionally exits nonzero pending fixtures in TASK-005.
+The Playwright install may require administrator access for OS libraries. The smoke target is Chromium Headless Shell 161.0.8219.4 (revision 1260) on Linux amd64. Run `just test-explorer` for authenticated browser tests and `just benchmark` for the TASK-005 restart fixture.
 
 ## Optional development database
 

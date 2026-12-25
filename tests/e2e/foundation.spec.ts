@@ -8,7 +8,9 @@ test("health and local shell", async ({ page, request }) => {
   }
   await page.goto("http://127.0.0.1:5173");
   await expect(page.getByRole("heading", { name: "Muninn" })).toBeVisible();
-  await expect(page.getByRole("main")).toContainText("not available yet");
+  await expect(page.getByRole("main")).toContainText("Sign in");
+  await expect(page.getByLabel("Password")).toHaveAttribute("type", "password");
+  await expect(page.getByRole("listbox")).toHaveCount(0);
 });
 
 test("the shell fits a narrow viewport", async ({ page }) => {

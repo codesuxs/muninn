@@ -1,6 +1,6 @@
 # Implementation status
 
-Integrated through TASK-007. Branch-specific work is tracked in docs/plans.
+Integrated through TASK-008. Branch-specific work is tracked in docs/plans.
 
 States: NOT STARTED / PLANNED / IN PROGRESS / BLOCKED / REVIEW / DONE. DONE requires evidence and integrated review.
 
@@ -9,14 +9,14 @@ States: NOT STARTED / PLANNED / IN PROGRESS / BLOCKED / REVIEW / DONE. DONE requ
 | M0 | DONE | [Planning](docs/plans/M0.md) and [foundation](docs/plans/TASK-000.md) integrated. |
 | M1 | DONE | [Domain model](docs/plans/TASK-001.md), [storage](docs/plans/TASK-002.md) and [authentication](docs/plans/TASK-003.md) integrated. |
 | M2 | DONE | [Ingestion](docs/plans/TASK-004.md) and [durable workers](docs/plans/TASK-005.md) integrated. |
-| M3 | IN PROGRESS | [Queries and live replay](docs/plans/TASK-006.md) and [revisions](docs/plans/TASK-007.md) integrated. |
+| M3 | DONE | [Queries and live replay](docs/plans/TASK-006.md) and [revisions](docs/plans/TASK-007.md) and [web explorer](docs/plans/TASK-008.md) integrated. |
 | M4 | NOT STARTED | — |
 | M5 | NOT STARTED | — |
 | M6 | NOT STARTED | — |
 | M7 | NOT STARTED | — |
 | M8 | NOT STARTED | — |
 
-Next is TASK-008, the web event explorer.
+Next is TASK-009, scoped evidence storage.
 
 ## Integration ledger
 Add date, task ID, commit/PR ref, accepted criteria, test commands/results, known limitations, reviewer, and next task for each integration. Do not mark unavailable tests passed.
@@ -38,3 +38,5 @@ Add date, task ID, commit/PR ref, accepted criteria, test commands/results, know
 2026-12-25 · TASK-006 · f80d88c · Independent review approved. All local gates including just test-queries and the restart benchmark passed. Verified scoped cursors, snapshot watermark, expired and gapped replay, stream limits and revocation, and private views. Other replicas use a one-second poll fallback. TASK-007 owns annotation and correction writes.
 
 2026-12-25 · TASK-007 · 4fdc412 · Independent review approved. Local gates including just test-revisions and just benchmark passed. Verified conflict handling, ownership, idempotent creation, transactional rollback, replay and immutable originals. TASK-008 owns explorer integration.
+
+2026-12-25 · TASK-008 · d11a0fc · Independent review approved. Local gates including six authenticated Chromium scenarios passed. Verified operation isolation, keyboard and narrow layouts, live edit conflicts, membership changes, revocation and reconnects. Firefox, Safari and manual assistive technology remain unverified. TASK-009 owns evidence storage.

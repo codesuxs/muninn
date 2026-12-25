@@ -38,6 +38,15 @@
         ],
         "type": "object"
       },
+      "CallerRole": {
+        "enum": [
+          "manager",
+          "contributor",
+          "viewer",
+          "read"
+        ],
+        "type": "string"
+      },
       "Change": {
         "properties": {
           "checkpoint": {
@@ -538,9 +547,13 @@
           },
           "name": {
             "type": "string"
+          },
+          "role": {
+            "$ref": "#/components/schemas/CallerRole"
           }
         },
         "required": [
+          "role",
           "id",
           "name",
           "archived"
@@ -1098,9 +1111,13 @@
                       },
                       "name": {
                         "type": "string"
+                      },
+                      "role": {
+                        "$ref": "#/components/schemas/CallerRole"
                       }
                     },
                     "required": [
+                      "role",
                       "id",
                       "name",
                       "archived"
@@ -1158,9 +1175,13 @@
                     },
                     "name": {
                       "type": "string"
+                    },
+                    "role": {
+                      "$ref": "#/components/schemas/CallerRole"
                     }
                   },
                   "required": [
+                    "role",
                     "id",
                     "name",
                     "archived"
@@ -1218,9 +1239,13 @@
                     },
                     "name": {
                       "type": "string"
+                    },
+                    "role": {
+                      "$ref": "#/components/schemas/CallerRole"
                     }
                   },
                   "required": [
+                    "role",
                     "id",
                     "name",
                     "archived"
