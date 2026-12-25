@@ -1,6 +1,6 @@
 # Implementation status
 
-Integrated through TASK-004. Branch-specific work is tracked in docs/plans.
+Integrated through TASK-005. Branch-specific work is tracked in docs/plans.
 
 States: NOT STARTED / PLANNED / IN PROGRESS / BLOCKED / REVIEW / DONE. DONE requires evidence and integrated review.
 
@@ -8,7 +8,7 @@ States: NOT STARTED / PLANNED / IN PROGRESS / BLOCKED / REVIEW / DONE. DONE requ
 |---|---|---|
 | M0 | DONE | [Planning](docs/plans/M0.md) and [foundation](docs/plans/TASK-000.md) integrated. |
 | M1 | DONE | [Domain model](docs/plans/TASK-001.md), [storage](docs/plans/TASK-002.md) and [authentication](docs/plans/TASK-003.md) integrated. |
-| M2 | IN PROGRESS | [Ingestion](docs/plans/TASK-004.md) integrated. |
+| M2 | DONE | [Ingestion](docs/plans/TASK-004.md) and [durable workers](docs/plans/TASK-005.md) integrated. |
 | M3 | NOT STARTED | — |
 | M4 | NOT STARTED | — |
 | M5 | NOT STARTED | — |
@@ -16,7 +16,7 @@ States: NOT STARTED / PLANNED / IN PROGRESS / BLOCKED / REVIEW / DONE. DONE requ
 | M7 | NOT STARTED | — |
 | M8 | NOT STARTED | — |
 
-Next is TASK-005, durable workers.
+Next is TASK-006, event queries and live replay.
 
 ## Integration ledger
 Add date, task ID, commit/PR ref, accepted criteria, test commands/results, known limitations, reviewer, and next task for each integration. Do not mark unavailable tests passed.
@@ -32,3 +32,5 @@ Add date, task ID, commit/PR ref, accepted criteria, test commands/results, know
 2026-12-25 · TASK-003 · 8afa421 · Independent agent approved the implementation and contract after re-review. Local `just check test test-integration test-e2e test-storage`, `just test-security`, `just test-db` and `just security-audit` passed. Verified explicit enrollment, session and token revocation, cross-operation denials, concurrent final-manager protection, archived permissions, redaction and offline recovery. Keep deployment private. TASK-004 owns stable source binding, batch writes and ordered changes.
 
 2026-12-25 · TASK-004 · fe14a52 · Independent review approved after source, rotation and startup fixes. Local just check, test, test-integration, test-e2e, test-db, test-storage, test-security, test-ingestion and security-audit passed. Verified ordered transactional batches, idempotent retries, revocation, overload and injected disk-full rollback. TASK-005 owns queue consumption and crash recovery.
+
+2026-12-25 · TASK-005 · 1efa311 · Independent review approved. All local checks including just test-workers and just benchmark passed. The M2 fixture preserved 3,400 acknowledged events across API restart and recovered a killed lease. Single worker drain throughput remains a scaling risk. TASK-006 owns live replay and scoped queries.
