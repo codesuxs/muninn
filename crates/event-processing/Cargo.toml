@@ -1,0 +1,11 @@
+[package]
+name = "muninn-event-processing"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+publish = false
+
+[dependencies]
+tokio = { workspace = true, features = ["time"] }
+uuid = { version = "=1.30.0", features = ["v7"] }
+sqlx = { version = "=0.9.1", default-features = false, features = ["runtime-tokio", "postgres", "uuid", "tls-rustls-ring-webpki"] }

@@ -2,6 +2,7 @@ mod credentials;
 pub mod health;
 mod identity;
 mod ingestion;
+mod jobs;
 pub use ingestion::ingestion_metrics;
 mod operations;
 mod routes;

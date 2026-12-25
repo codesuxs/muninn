@@ -45,7 +45,8 @@ test-e2e:
     pnpm exec playwright test
 
 benchmark:
-    @echo 'Blocked until TASK-005 provides the ingestion benchmark.' >&2; exit 1
+    cargo build --release --locked -p muninn-server -p muninn-worker
+    bash tests/integration/run.sh benchmark
 
 security-audit:
     cargo audit
@@ -59,3 +60,6 @@ test-security:
 
 test-ingestion:
     bash tests/integration/run.sh ingestion
+
+test-workers:
+    bash tests/integration/run.sh workers
