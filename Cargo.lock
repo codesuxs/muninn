@@ -746,6 +746,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "muninn-storage-postgres"
+version = "0.1.0"
+dependencies = [
+ "muninn-application",
+ "muninn-domain",
+ "sqlx",
+ "tokio",
+]
+
+[[package]]
 name = "num-traits"
 version = "0.2.19"
 source = "registry+https://github.com/rust-lang/crates.io-index"

@@ -50,3 +50,6 @@ benchmark:
 security-audit:
     cargo audit
     pnpm audit
+
+test-storage:
+    bash tests/integration/run.sh

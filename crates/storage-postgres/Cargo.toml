@@ -1,0 +1,18 @@
+[package]
+name = "muninn-storage-postgres"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+publish = false
+
+[dependencies]
+muninn-domain = { path = "../domain" }
+muninn-application = { path = "../application" }
+sqlx = { version = "=0.9.1", default-features = false, features = ["runtime-tokio", "postgres", "tls-rustls-ring-webpki"] }
+
+[dev-dependencies]
+tokio.workspace = true
+
+[[test]]
+name = "isolation"
+path = "../../tests/integration/isolation.rs"
