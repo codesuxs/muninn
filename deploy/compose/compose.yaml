@@ -1,0 +1,19 @@
+name: muninn-dev
+services:
+  db:
+    image: postgres:17.12-bookworm@sha256:b05ed042e6779f57c6a9b67eb475035c254a7ac8b6dfb1280491aa5bd83da3b8
+    environment:
+      POSTGRES_USER: muninn
+      POSTGRES_DB: muninn
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set a private development password}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "muninn", "-d", "muninn"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+volumes:
+  pgdata:

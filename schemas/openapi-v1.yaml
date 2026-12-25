@@ -1,0 +1,17 @@
+openapi: 3.1.0
+info:
+  title: Muninn
+  version: 1.0.0
+paths:
+  /health/live:
+    get:
+      operationId: live
+      responses:
+        '204':
+          description: No content
+  /health/ready:
+    get:
+      operationId: ready
+      responses:
+        '204':
+          description: No content

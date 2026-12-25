@@ -1,0 +1,6 @@
+:root { color: #152c33; background: #f7f6ee; font: 1rem/1.55 system-ui, sans-serif; }
+body { margin: 0; border-top: .4rem solid #16675c; }
+main { max-width: 52rem; margin: 16vh auto 0; padding: 0 7vw; }
+header { display: flex; align-items: center; gap: 1rem; color: #16675c; font: bold .85rem monospace; text-transform: uppercase; letter-spacing: .1em; }
+h1 { margin: .3em 0; font: 500 clamp(3rem, 14vw, 9rem)/1 Georgia, serif; letter-spacing: -.06em; }
+p { max-width: 44ch; font-size: 1.15rem; }
