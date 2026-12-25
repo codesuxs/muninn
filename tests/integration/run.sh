@@ -24,4 +24,9 @@ GRANT CONNECT ON DATABASE postgres TO muninn_runtime, muninn_worker, muninn_migr
 GRANT CREATE ON DATABASE postgres TO muninn_migration;
 SQL
 port=$(docker port "$db" 5432/tcp)
-MUNINN_TEST_PORT="${port##*:}" cargo test --locked -p muninn-storage-postgres --test isolation -- --ignored --nocapture
+export MUNINN_TEST_PORT="${port##*:}"
+case "${1:-storage}" in
+    storage) cargo test --locked -p muninn-storage-postgres --test isolation -- --ignored --nocapture ;;
+    security) cargo test --locked -p muninn-server --test security -- --ignored ;;
+    *) exit 2 ;;
+esac

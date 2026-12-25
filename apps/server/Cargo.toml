@@ -6,9 +6,23 @@ rust-version.workspace = true
 publish = false
 
 [dependencies]
-axum.workspace = true
+axum = { workspace = true, features = ["json", "query"] }
 tokio.workspace = true
+
+muninn-application = { path = "../../crates/application" }
+muninn-domain = { path = "../../crates/domain" }
+argon2 = "=0.5.3"
+getrandom = "=0.4.4"
+sha2 = "=0.11.3"
+serde = { version = "=1.0.230", features = ["derive"] }
+serde_json = "=1.0.157"
+uuid = { version = "=1.30.0", features = ["v7", "serde"] }
+utoipa = { version = "=5.5.0", features = ["uuid"] }
+sqlx = { version = "=0.9.1", default-features = false, features = ["runtime-tokio", "postgres", "uuid", "tls-rustls-ring-webpki"] }
 
 [dev-dependencies]
 tower.workspace = true
-sqlx = { version = "=0.9.1", default-features = false, features = ["runtime-tokio", "postgres", "tls-rustls-ring-webpki"] }
+
+[[test]]
+name = "security"
+path = "../../tests/security/identity.rs"

@@ -78,3 +78,5 @@ pub trait TransactionManager {
     fn begin(&self, actor: Actor)
     -> impl Future<Output = Result<Self::Tx, RepositoryError>> + Send;
 }
+
+pub mod auth;
