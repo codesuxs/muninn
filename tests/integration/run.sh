@@ -6,7 +6,9 @@ export MUNINN_RUNTIME="$(openssl rand -hex 24)"
 export MUNINN_MIGRATION="$(openssl rand -hex 24)"
 export MUNINN_WORKER="$(openssl rand -hex 24)"
 image=$(docker compose -f deploy/compose/compose.yaml config --images)
-db=$(docker run --rm -d --tmpfs /var/lib/postgresql/data -p 127.0.0.1::5432 -e POSTGRES_PASSWORD "$image")
+storage=(--tmpfs /var/lib/postgresql/data)
+if [[ ${1:-} == benchmark ]]; then storage=(); fi
+db=$(docker run --rm -d "${storage[@]}" -p 127.0.0.1::5432 -e POSTGRES_PASSWORD "$image")
 trap 'docker stop "$db" >/dev/null' EXIT
 for attempt in {1..60}; do
     if docker exec "$db" pg_isready -h 127.0.0.1 -U postgres >/dev/null; then break; fi
@@ -29,5 +31,12 @@ case "${1:-storage}" in
     storage) cargo test --locked -p muninn-storage-postgres --test isolation -- --ignored --nocapture ;;
     security) cargo test --locked -p muninn-server --test security -- --ignored ;;
     ingestion) cargo test --locked -p muninn-server --test ingestion -- --ignored ;;
+    workers) cargo test --locked -p muninn-server --test workers -- --ignored ;;
+    benchmark)
+        for file in migrations/000{1_core,2_identity,3_ingestion,4_workers}.sql; do
+            docker exec -i "$db" psql -X -q -1 -v ON_ERROR_STOP=1 -U muninn_migration -d postgres < "$file"
+        done
+        python3 benchmarks/m2.py "$db"
+        ;;
     *) exit 2 ;;
 esac

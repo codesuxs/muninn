@@ -62,13 +62,22 @@ async fn main() -> std::io::Result<()> {
                 .map_err(|_| Error::other("offline action rejected"));
         }
         let ready = sqlx::query_scalar::<_, bool>(
-            "SELECT current_user='muninn_runtime' AND to_regclass('core.accounts') IS NOT NULL AND to_regclass('core.jobs') IS NOT NULL",
+            "SELECT current_user='muninn_runtime' AND to_regclass('core.accounts') IS NOT NULL AND to_regclass('core.projected_changes') IS NOT NULL",
         )
         .fetch_one(&db)
         .await
         .unwrap_or(false);
         if !ready {
             return Err(Error::other("runtime identity or schema unavailable"));
+        }
+        if let Some(value) = std::env::var_os("MUNINN_WORKER_URL") {
+            let url = value
+                .into_string()
+                .map_err(|_| Error::other("invalid worker configuration"))?;
+            let worker = muninn_event_processing::Worker::connect(&url)
+                .await
+                .map_err(|_| Error::other("worker database unavailable"))?;
+            tokio::spawn(worker.run());
         }
         let probe = db.clone();
         router = Router::new()

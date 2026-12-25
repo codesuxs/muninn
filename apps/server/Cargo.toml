@@ -19,6 +19,7 @@ serde_json = "=1.0.157"
 uuid = { version = "=1.30.0", features = ["v7", "serde"] }
 time = { version = "=0.3.55", features = ["parsing"] }
 muninn-storage-postgres = { path = "../../crates/storage-postgres" }
+muninn-event-processing = { path = "../../crates/event-processing" }
 utoipa = { version = "=5.5.0", features = ["uuid"] }
 sqlx = { version = "=0.9.1", default-features = false, features = ["runtime-tokio", "postgres", "uuid", "tls-rustls-ring-webpki"] }
 
@@ -32,3 +33,7 @@ path = "../../tests/security/identity.rs"
 [[test]]
 name = "ingestion"
 path = "../../tests/integration/ingestion.rs"
+
+[[test]]
+name = "workers"
+path = "../../tests/integration/workers.rs"

@@ -7,6 +7,7 @@ use axum::{
 };
 use identity::*;
 use ingestion::*;
+use jobs::*;
 use operations::*;
 use serde_json::{Value, json};
 use std::collections::HashMap;
@@ -35,6 +36,8 @@ macro_rules! endpoints {
             post "/operations/{op}/tokens" mint Issue => Secret;
             post "/operations/{op}/tokens/{target}/rotate" rotate () => Secret;
             delete "/operations/{op}/tokens/{target}" revoke () => Id;
+            get "/operations/{op}/jobs" jobs () => Progress;
+            post "/operations/{op}/jobs/replay" replay Replay => Replay;
             get "/operations/{op}/audit" history () => Vec<Entry>;
             get "/audit" history () => Vec<Entry>;
         }
@@ -151,7 +154,7 @@ pub fn contract() -> Value {
     }
     schemas!(
         Invite, Complete, Reset, Login, Session, Secret, Id, Create, Operation, Member, Assign,
-        Issue, Token, Entry, Failure, Input, Batch, Receipt, Item
+        Issue, Token, Entry, Failure, Progress, Replay, Input, Batch, Receipt, Item
     );
     schemas["Input"]["properties"]["attributes"]["maxProperties"] = json!(64);
     schemas["Input"]["properties"]["attributes"]["description"] =
@@ -189,7 +192,7 @@ fn add(spec: &mut Value, method: &str, path: &str, name: &str, input: &str, outp
     if path == BATCH_PATH {
         parameters.push(json!({"name":"Idempotency-Key","in":"header","required":true,"schema":{"type":"string","pattern":"^[!-~]{1,128}$"}}));
     }
-    if matches!(name, "members" | "list" | "tokens" | "history") {
+    if matches!(name, "jobs" | "members" | "list" | "tokens" | "history") {
         parameters.push(json!({"name":"after","in":"query","description":"Exclusive last ID of the previous page, maximum 50 results per page","schema":{"type":"string"}}));
     }
     let id = if path == "/api/v1/audit" {

@@ -866,6 +866,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "muninn-event-processing"
+version = "0.1.0"
+dependencies = [
+ "sqlx",
+ "tokio",
+ "uuid",
+]
+
+[[package]]
 name = "muninn-server"
 version = "0.1.0"
 dependencies = [
@@ -874,6 +883,7 @@ dependencies = [
  "getrandom 0.4.4",
  "muninn-application",
  "muninn-domain",
+ "muninn-event-processing",
  "muninn-storage-postgres",
  "serde",
  "serde_json",
@@ -893,6 +903,14 @@ dependencies = [
  "muninn-application",
  "muninn-domain",
  "sqlx",
+ "tokio",
+]
+
+[[package]]
+name = "muninn-worker"
+version = "0.1.0"
+dependencies = [
+ "muninn-event-processing",
  "tokio",
 ]
 
