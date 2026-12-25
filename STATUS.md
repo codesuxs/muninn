@@ -1,13 +1,13 @@
 # Implementation status
 
-Integrated through TASK-002. Branch-specific work is tracked in docs/plans.
+Integrated through TASK-003. Branch-specific work is tracked in docs/plans.
 
 States: NOT STARTED / PLANNED / IN PROGRESS / BLOCKED / REVIEW / DONE. DONE requires evidence and integrated review.
 
 | Milestone | State | Evidence |
 |---|---|---|
 | M0 | DONE | [Planning](docs/plans/M0.md) and [foundation](docs/plans/TASK-000.md) integrated. |
-| M1 | IN PROGRESS | [Domain model](docs/plans/TASK-001.md) and [storage](docs/plans/TASK-002.md) integrated. |
+| M1 | DONE | [Domain model](docs/plans/TASK-001.md), [storage](docs/plans/TASK-002.md) and [authentication](docs/plans/TASK-003.md) integrated. |
 | M2 | NOT STARTED | — |
 | M3 | NOT STARTED | — |
 | M4 | NOT STARTED | — |
@@ -16,7 +16,7 @@ States: NOT STARTED / PLANNED / IN PROGRESS / BLOCKED / REVIEW / DONE. DONE requ
 | M7 | NOT STARTED | — |
 | M8 | NOT STARTED | — |
 
-Next is TASK-003, authentication and authorization.
+Next is TASK-004, atomic event ingestion.
 
 ## Integration ledger
 Add date, task ID, commit/PR ref, accepted criteria, test commands/results, known limitations, reviewer, and next task for each integration. Do not mark unavailable tests passed.
@@ -28,3 +28,5 @@ Add date, task ID, commit/PR ref, accepted criteria, test commands/results, know
 2026-12-25 · TASK-001 · PR #2 fb44979 · Independent review agent approved e0e71c6. Both CI checks passed. Local `just check test test-integration test-e2e security-audit` and `just test-db` passed including 11 domain tests and the immutability compile test. TASK-002 must enforce atomic appends, verify stored digests and test transaction-local isolation.
 
 2026-12-25 · TASK-002 · [PR #3](https://github.com/codesuxs/muninn/pull/3) · Independent review agent approved 59e295f after fixes. Local `just check test test-integration test-e2e security-audit`, `just test-db` and `just test-storage` passed. Verified transactional migration, forced row policies, pool reuse, rollback, scoped references, concurrent revisions, digest checks and indexed pagination. Worker discovery used a synthetic queue. TASK-003 must authorize actors before opening scoped transactions.
+
+2026-12-25 · TASK-003 · 8afa421 · Independent agent approved the implementation and contract after re-review. Local `just check test test-integration test-e2e test-storage`, `just test-security`, `just test-db` and `just security-audit` passed. Verified explicit enrollment, session and token revocation, cross-operation denials, concurrent final-manager protection, archived permissions, redaction and offline recovery. Keep deployment private. TASK-004 owns stable source binding, batch writes and ordered changes.
