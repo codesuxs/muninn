@@ -63,3 +63,6 @@ test-ingestion:
 
 test-workers:
     bash tests/integration/run.sh workers
+
+test-queries:
+    bash tests/integration/run.sh queries

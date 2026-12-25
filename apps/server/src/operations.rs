@@ -10,7 +10,7 @@ pub(crate) struct Create {
 pub(crate) struct Operation {
     id: Uuid,
     name: String,
-    archived: bool,
+    pub archived: bool,
 }
 #[derive(Serialize, ToSchema)]
 pub(crate) struct Member {
@@ -55,7 +55,7 @@ pub(crate) struct Access {
     pub tx: Tx,
     pub actor: Uuid,
     pub role: Role,
-    operation: Operation,
+    pub operation: Operation,
 }
 fn member_role(value: &str) -> Result<Role> {
     match value {

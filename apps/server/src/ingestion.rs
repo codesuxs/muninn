@@ -88,7 +88,7 @@ fn attributes<'de, D: serde::Deserializer<'de>>(
     d.deserialize_map(Fields)
 }
 
-fn instant(s: &str) -> Result<Timestamp> {
+pub(crate) fn instant(s: &str) -> Result<Timestamp> {
     let bytes = s.as_bytes();
     if !s.is_ascii()
         || !matches!(bytes.get(10), Some(b'T' | b't'))
@@ -394,6 +394,9 @@ impl Context {
             .bind(service).bind(principal).bind(key.as_str()).bind(digest).bind(serde_json::to_vec(&items).map_err(|_|Error::Unavailable)?)
             .execute(&mut *tx).await?;
         tx.commit().await?;
+        if n > 0 {
+            live::wake(Uuid::from_u128(operation.bits()));
+        }
         CREATED.fetch_add(n as u64, Relaxed);
         Ok((
             if n > 0 {
