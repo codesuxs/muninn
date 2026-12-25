@@ -722,6 +722,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "muninn-application"
+version = "0.1.0"
+dependencies = [
+ "muninn-domain",
+]
+
+[[package]]
+name = "muninn-domain"
+version = "0.1.0"
+dependencies = [
+ "sha2",
+]
+
+[[package]]
 name = "muninn-server"
 version = "0.1.0"
 dependencies = [
