@@ -3,6 +3,8 @@ pub mod health;
 mod identity;
 mod ingestion;
 mod jobs;
+mod live;
+mod query;
 pub use ingestion::ingestion_metrics;
 mod operations;
 mod routes;
@@ -28,6 +30,7 @@ pub enum Error {
     Unauthorized,
     Denied,
     Conflict,
+    Stale(i64),
     Busy,
     Unavailable,
 }
@@ -37,7 +40,7 @@ impl Error {
             Self::Invalid => StatusCode::BAD_REQUEST,
             Self::Unauthorized => StatusCode::UNAUTHORIZED,
             Self::Denied => StatusCode::FORBIDDEN,
-            Self::Conflict => StatusCode::CONFLICT,
+            Self::Conflict | Self::Stale(_) => StatusCode::CONFLICT,
             Self::Busy => StatusCode::TOO_MANY_REQUESTS,
             Self::Unavailable => StatusCode::SERVICE_UNAVAILABLE,
         }
@@ -54,13 +57,21 @@ impl From<sqlx::Error> for Error {
 }
 impl IntoResponse for Error {
     fn into_response(self) -> Response {
-        self.status().into_response()
+        let mut response = self.status().into_response();
+        if let Error::Stale(version) = self {
+            response.extensions_mut().insert(CurrentVersion(version));
+        }
+        response
     }
 }
 
+#[derive(Clone, Copy)]
+struct CurrentVersion(i64);
 #[derive(Serialize, ToSchema)]
 struct Failure {
     code: u16,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    current_version: Option<i64>,
     message: String,
     request_id: Uuid,
 }

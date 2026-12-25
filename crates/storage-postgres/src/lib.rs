@@ -128,7 +128,7 @@ impl Tx {
             .collect()
     }
 
-    fn decode_event(&self, row: PgRow) -> Result<Event> {
+    fn decode_event(operation: OperationId, row: PgRow) -> Result<Event> {
         let keys: Vec<String> = row.try_get("keys").map_err(db)?;
         let values: Vec<String> = row.try_get("vals").map_err(db)?;
         if keys.len() != values.len() {
@@ -150,14 +150,17 @@ impl Tx {
         )
         .map_err(Error::Domain)?;
         let event = Event::new(
-            self.scoped(
-                EventId::try_from(bits(row.try_get("id").map_err(db)?)?).map_err(Error::Domain)?,
-            ),
-            self.scoped(
-                SourceId::try_from(bits(row.try_get("source").map_err(db)?)?)
+            Scoped {
+                operation,
+                id: EventId::try_from(bits(row.try_get("id").map_err(db)?)?)
                     .map_err(Error::Domain)?,
-            ),
-            author(&row, self.actor.operation)?,
+            },
+            Scoped {
+                operation,
+                id: SourceId::try_from(bits(row.try_get("source").map_err(db)?)?)
+                    .map_err(Error::Domain)?,
+            },
+            author(&row, operation)?,
             timestamp(row.try_get("received").map_err(db)?)?,
             original,
         )
@@ -301,7 +304,8 @@ impl Repository for Tx {
             .fetch_optional(&mut *self.conn)
             .await
             .map_err(db)?;
-        row.map(|r| self.decode_event(r)).transpose()
+        row.map(|r| Self::decode_event(self.actor.operation, r))
+            .transpose()
     }
 
     async fn by_source(&mut self, identity: SourceIdentity<'_>) -> Result<Option<Event>> {
@@ -313,7 +317,8 @@ impl Repository for Tx {
             .fetch_optional(&mut *self.conn)
             .await
             .map_err(db)?;
-        row.map(|r| self.decode_event(r)).transpose()
+        row.map(|r| Self::decode_event(self.actor.operation, r))
+            .transpose()
     }
 
     async fn annotation(
@@ -425,8 +430,28 @@ impl Tx {
             .map_err(db)?;
         let events = rows
             .into_iter()
-            .map(|row| tx.decode_event(row))
+            .map(|row| Self::decode_event(actor.operation, row))
             .collect::<Result<Vec<_>>>()?;
         Ok((tx.conn, events))
+    }
+}
+
+impl Tx {
+    /// Decode an event under the same transaction as the authorization decision.
+    pub async fn authorized_event(
+        mut conn: sqlx::Transaction<'static, Postgres>,
+        key: Scoped<EventId>,
+    ) -> Result<Option<Event>> {
+        let row = event_query!("event_id=$2::text::uuid")
+            .bind(uuid(key.operation.bits()))
+            .bind(uuid(key.id.bits()))
+            .fetch_optional(&mut *conn)
+            .await
+            .map_err(db)?;
+        let event = row
+            .map(|r| Self::decode_event(key.operation, r))
+            .transpose()?;
+        conn.commit().await.map_err(db)?;
+        Ok(event)
     }
 }

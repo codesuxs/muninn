@@ -9,6 +9,7 @@ use identity::*;
 use ingestion::*;
 use jobs::*;
 use operations::*;
+use query::*;
 use serde_json::{Value, json};
 use std::collections::HashMap;
 use utoipa::PartialSchema;
@@ -36,6 +37,11 @@ macro_rules! endpoints {
             post "/operations/{op}/tokens" mint Issue => Secret;
             post "/operations/{op}/tokens/{target}/rotate" rotate () => Secret;
             delete "/operations/{op}/tokens/{target}" revoke () => Id;
+            get "/operations/{op}/events/{target}" event () => Detail;
+            get "/operations/{op}/views" views () => Vec<View>;
+            post "/operations/{op}/views" save Save => View;
+            patch "/operations/{op}/views/{target}" update_view Update => View;
+            delete "/operations/{op}/views/{target}" remove_view Remove => Id;
             get "/operations/{op}/jobs" jobs () => Progress;
             post "/operations/{op}/jobs/replay" replay Replay => Replay;
             get "/operations/{op}/audit" history () => Vec<Entry>;
@@ -60,6 +66,7 @@ async fn envelope(mut request: Request, next: Next) -> Response {
             status,
             Json(Failure {
                 code: status.as_u16(),
+                current_version: response.extensions().get::<CurrentVersion>().map(|v| v.0),
                 message: status.canonical_reason().unwrap_or("Error").into(),
                 request_id,
             }),
@@ -113,6 +120,8 @@ pub fn api(pool: PgPool) -> Router {
             router
         }}
     }
+    let query_pool = pool.clone();
+    let live_pool = pool.clone();
     let batch_pool = pool.clone();
     endpoints!(mount)
         .layer(DefaultBodyLimit::max(8192))
@@ -135,9 +144,42 @@ pub fn api(pool: PgPool) -> Router {
             })
             .layer(DefaultBodyLimit::max(1024 * 1024)),
         )
+        .route(
+            TIMELINE,
+            routing::get(
+                move |Path(op): Path<Uuid>, Query(params): Query<Browse>, req: Request| async move {
+                    context(query_pool, op, req)
+                        .timeline(params)
+                        .await
+                        .map(Json)
+                },
+            ),
+        )
+        .route(
+            LIVE,
+            routing::get(move |Path(op): Path<Uuid>, req: Request| async move {
+                context(live_pool, op, req).stream().await
+            }),
+        )
         .layer(middleware::from_fn(envelope))
 }
 
+fn context(pool: PgPool, op: Uuid, req: Request) -> Context {
+    Context {
+        pool,
+        request: req
+            .extensions()
+            .get::<Uuid>()
+            .copied()
+            .unwrap_or_else(Uuid::now_v7),
+        headers: req.into_parts().0.headers,
+        op: Some(op),
+        target: None,
+        after: None,
+    }
+}
+const TIMELINE: &str = "/api/v1/operations/{op}/events";
+const LIVE: &str = "/api/v1/operations/{op}/changes";
 const BATCH_PATH: &str = "/api/v1/operations/{op}/events:batch";
 pub fn contract() -> Value {
     let mut spec = json!({"openapi":"3.1.0","info":{"title":"Muninn","version":"1.0.0"},
@@ -154,7 +196,8 @@ pub fn contract() -> Value {
     }
     schemas!(
         Invite, Complete, Reset, Login, Session, Secret, Id, Create, Operation, Member, Assign,
-        Issue, Token, Entry, Failure, Progress, Replay, Input, Batch, Receipt, Item
+        Issue, Token, Entry, Failure, Progress, Replay, Input, Batch, Receipt, Item, Timeline,
+        Summary, Detail, Filters, Save, Update, Remove, View
     );
     schemas["Input"]["properties"]["attributes"]["maxProperties"] = json!(64);
     schemas["Input"]["properties"]["attributes"]["description"] =
@@ -164,7 +207,21 @@ pub fn contract() -> Value {
             $(add(&mut spec,stringify!($method),concat!("/api/v1",$path),stringify!($name),stringify!($input),json!(<$out>::schema()));)*
         }}
     }
+    schemas["Change"] = json!(live::Change::schema());
     endpoints!(describe);
+    add(
+        &mut spec,
+        "get",
+        TIMELINE,
+        "timeline",
+        "()",
+        json!(Timeline::schema()),
+    );
+    add(&mut spec, "get", LIVE, "changes", "()", json!({}));
+    spec["paths"][LIVE]["get"]["responses"]["200"] = json!({
+        "description":"Resume after the scoped watermark. Each change has a scoped ID. On resync reload the snapshot. On revoked discard local data.",
+        "content":{"text/event-stream":{"schema":{"type":"string"},"x-change-schema":{"$ref":"#/components/schemas/Change"}}}
+    });
     add(
         &mut spec,
         "post",
@@ -189,10 +246,32 @@ fn add(spec: &mut Value, method: &str, path: &str, name: &str, input: &str, outp
             parameters.push(json!({"name":id,"in":"path","required":true,"schema":{"type":"string","format":"uuid"}}));
         }
     }
+    if path == TIMELINE {
+        for (key, schema) in [
+            ("event_type", json!({"type":"string","maxLength":128})),
+            ("source_id", json!({"type":"string","format":"uuid"})),
+            ("from", json!({"type":"string","format":"date-time"})),
+            ("until", json!({"type":"string","format":"date-time"})),
+            (
+                "limit",
+                json!({"type":"integer","minimum":1,"maximum":100,"default":50}),
+            ),
+            ("cursor", json!({"type":"string","maxLength":112})),
+            ("oldest_first", json!({"type":"boolean","default":false})),
+        ] {
+            parameters.push(json!({"name":key,"in":"query","schema":schema}));
+        }
+    }
+    if path == LIVE {
+        parameters.push(json!({"name":"Last-Event-ID","in":"header","required":true,"schema":{"type":"string"}}));
+    }
     if path == BATCH_PATH {
         parameters.push(json!({"name":"Idempotency-Key","in":"header","required":true,"schema":{"type":"string","pattern":"^[!-~]{1,128}$"}}));
     }
-    if matches!(name, "jobs" | "members" | "list" | "tokens" | "history") {
+    if matches!(
+        name,
+        "views" | "jobs" | "members" | "list" | "tokens" | "history"
+    ) {
         parameters.push(json!({"name":"after","in":"query","description":"Exclusive last ID of the previous page, maximum 50 results per page","schema":{"type":"string"}}));
     }
     let id = if path == "/api/v1/audit" {

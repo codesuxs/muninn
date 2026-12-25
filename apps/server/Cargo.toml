@@ -17,7 +17,8 @@ sha2 = "=0.11.3"
 serde = { version = "=1.0.230", features = ["derive"] }
 serde_json = "=1.0.157"
 uuid = { version = "=1.30.0", features = ["v7", "serde"] }
-time = { version = "=0.3.55", features = ["parsing"] }
+time = { version = "=0.3.55", features = ["parsing", "formatting"] }
+futures-util = { version = "=0.3.34", default-features = false, features = ["std"] }
 muninn-storage-postgres = { path = "../../crates/storage-postgres" }
 muninn-event-processing = { path = "../../crates/event-processing" }
 utoipa = { version = "=5.5.0", features = ["uuid"] }
@@ -37,3 +38,7 @@ path = "../../tests/integration/ingestion.rs"
 [[test]]
 name = "workers"
 path = "../../tests/integration/workers.rs"
+
+[[test]]
+name = "queries"
+path = "../../tests/integration/queries.rs"
