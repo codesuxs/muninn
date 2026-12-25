@@ -455,3 +455,18 @@ impl Tx {
         Ok(event)
     }
 }
+
+impl Tx {
+    /// Preserve the caller's open transaction for the change log and outbox.
+    pub async fn append_authorized(
+        conn: sqlx::Transaction<'static, Postgres>,
+        write: muninn_application::revisions::Append,
+    ) -> Result<sqlx::Transaction<'static, Postgres>> {
+        let mut tx = Self {
+            conn,
+            actor: write.author,
+        };
+        write.apply(&mut tx).await?;
+        Ok(tx.conn)
+    }
+}

@@ -66,3 +66,6 @@ test-workers:
 
 test-queries:
     bash tests/integration/run.sh queries
+
+test-revisions:
+    bash tests/integration/run.sh revisions

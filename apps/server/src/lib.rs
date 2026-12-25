@@ -7,6 +7,7 @@ mod live;
 mod query;
 pub use ingestion::ingestion_metrics;
 mod operations;
+mod revisions;
 mod routes;
 use axum::{
     Json,
